@@ -16,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#0d1112", colorScheme: "dark" }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt">
+    <html lang="pt" data-area={ ["tactidraw", "gameplan", "written-report"].includes(APP_PRODUCT.variant) ? "opponent-teams" : undefined }>
       <body>{children}</body>
     </html>
   );

@@ -14,6 +14,18 @@
   --orange: #ff9b45;
 }
 
+html[data-area="opponent-teams"] {
+  --lime: #55ddeb;
+  --lime-soft: #55ddeb20;
+}
+
+html[data-area="opponent-teams"] :is(.open-button, .preview-button, .add-slide-top, .install-app-button.available) {
+  border-color: #55ddeb;
+}
+html[data-area="opponent-teams"] :is(.tool-button.active, .favorite-tool-row.active, .editor-view-zoom-indicator) {
+  border-color: #55ddeb66;
+}
+
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
 body { font-family: "Inter Variable", Inter, sans-serif; font-size: 13px; }
