@@ -6,7 +6,10 @@ import type { ProductVariant } from "@/lib/product";
 export function AreaTheme({ variant }: { variant: ProductVariant }) {
   useEffect(() => {
     if (variant !== "tactidraw" && variant !== "gameplan") return;
-    const area = new URLSearchParams(window.location.search).get("area");
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("next");
+    const area = params.get("area") || (next?.startsWith("/") && !next.startsWith("//")
+      ? new URL(next, window.location.origin).searchParams.get("area") : null);
     const valid = area === "opponent-teams" || area === "collective-tactics" || (variant === "tactidraw" && area === "individual-technique");
     try {
       if (valid) sessionStorage.setItem("ecosystem-area", area);

@@ -27,7 +27,9 @@ export async function proxy(request: NextRequest) {
   if (await validSession(request.cookies.get(COOKIE)?.value)) return NextResponse.next();
   if (path.startsWith("/api/")) return NextResponse.json({ error: "Sessão inválida ou expirada." }, { status: 401 });
   const url = new URL("/login", request.url);
-  url.searchParams.set("next", path);
+  const area = request.nextUrl.searchParams.get("area");
+  const validArea = area === "opponent-teams" || area === "individual-technique" || area === "collective-tactics";
+  url.searchParams.set("next", validArea ? `${path}?area=${area}` : path);
   return NextResponse.redirect(url);
 }
 
