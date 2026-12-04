@@ -14,9 +14,23 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0d1112", colorScheme: "dark" };
 
+const productAreas: Partial<Record<typeof APP_PRODUCT.variant, string>> = {
+  tactidraw: "opponent-teams",
+  gameplan: "opponent-teams",
+  "written-report": "opponent-teams",
+  "individual-written-report": "opponent-players",
+  "opponent-player-video-analysis": "opponent-players",
+  "game-review": "our-team",
+  "our-player-performance-report": "our-players",
+  "our-player-video-analysis": "our-players",
+  "collective-training-video-analysis": "training",
+  "individual-training-video-analysis": "training",
+  "training-exercises": "training",
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt" data-area={ ["tactidraw", "gameplan", "written-report"].includes(APP_PRODUCT.variant) ? "opponent-teams" : undefined }>
+    <html lang="pt" data-area={productAreas[APP_PRODUCT.variant]}>
       <body>{children}</body>
     </html>
   );

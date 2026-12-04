@@ -18,12 +18,16 @@ html[data-area="opponent-teams"] {
   --lime: #55ddeb;
   --lime-soft: #55ddeb20;
 }
+html[data-area="opponent-players"] { --lime: #aa8cff; --lime-soft: #aa8cff20; }
+html[data-area="our-team"] { --lime: #3ee6a8; --lime-soft: #3ee6a820; }
+html[data-area="our-players"] { --lime: #f6b94f; --lime-soft: #f6b94f20; }
+html[data-area="training"] { --lime: #fb7185; --lime-soft: #fb718520; }
 
-html[data-area="opponent-teams"] :is(.open-button, .preview-button, .add-slide-top, .install-app-button.available) {
-  border-color: #55ddeb;
+html[data-area] :is(.open-button, .preview-button, .add-slide-top, .install-app-button.available) {
+  border-color: var(--lime);
 }
-html[data-area="opponent-teams"] :is(.tool-button.active, .favorite-tool-row.active, .editor-view-zoom-indicator) {
-  border-color: #55ddeb66;
+html[data-area] :is(.tool-button.active, .favorite-tool-row.active, .editor-view-zoom-indicator) {
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 
 * { box-sizing: border-box; }
