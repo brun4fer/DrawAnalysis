@@ -22,6 +22,8 @@ html[data-area="opponent-players"] { --lime: #aa8cff; --lime-soft: #aa8cff20; }
 html[data-area="our-team"] { --lime: #3ee6a8; --lime-soft: #3ee6a820; }
 html[data-area="our-players"] { --lime: #f6b94f; --lime-soft: #f6b94f20; }
 html[data-area="training"] { --lime: #fb7185; --lime-soft: #fb718520; }
+html[data-area="individual-technique"] { --lime: #facc15; --lime-soft: #facc1520; }
+html[data-area="collective-tactics"] { --lime: #a3ff12; --lime-soft: #a3ff1220; }
 
 html[data-area] :is(.open-button, .preview-button, .add-slide-top, .install-app-button.available) {
   border-color: var(--lime);

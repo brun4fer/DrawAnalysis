@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { APP_PRODUCT } from "@/lib/product";
+import { AreaTheme } from "@/components/AreaTheme";
 
 export const metadata: Metadata = {
   title: `${APP_PRODUCT.name} — Football Video Analysis`,
@@ -31,7 +32,7 @@ const productAreas: Partial<Record<typeof APP_PRODUCT.variant, string>> = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt" data-area={productAreas[APP_PRODUCT.variant]}>
-      <body>{children}</body>
+      <body><AreaTheme variant={APP_PRODUCT.variant} />{children}</body>
     </html>
   );
 }
