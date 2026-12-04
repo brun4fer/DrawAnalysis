@@ -27,15 +27,21 @@ const trainingChoices: Array<{ type: SlideType; label: string; description: stri
 
 export function SlideTypePicker({ onSelect, onClose }: Props) {
   const isWrittenReport = isWrittenReportProduct(APP_PRODUCT.variant);
+  const variant = APP_PRODUCT.variant;
+  const playerReport = variant === "individual-written-report" || variant === "our-player-performance-report";
+  const playerVideo = variant === "opponent-player-video-analysis" || variant === "our-player-video-analysis";
+  const teamOrder: SlideType[] = ["kickoff", "team-overview", "lineup", "title", "written-report", "tactical-board", "video", "image", "text"];
+  const playerOrder: SlideType[] = ["player-profile", "title", "written-report", "tactical-board", "video", "image", "text"];
+  const order = playerReport || playerVideo ? playerOrder : variant === "tactidraw" || isWrittenReport ? teamOrder : null;
   const visibleChoices = (isTrainingExercisesProduct(APP_PRODUCT.variant) ? trainingChoices : (supportsPlayerProfile(APP_PRODUCT.variant)
     ? choices
     : choices.filter((choice) => choice.type !== "player-profile")))
-    // Existing video slides keep rendering/editing normally. This only removes the
-    // creation template from Written Report.
-    .filter((choice) => !isWrittenReport || choice.type !== "video")
+    .filter((choice) => !(isWrittenReport || playerReport) || choice.type !== "video")
+    .filter((choice) => !order || order.includes(choice.type))
     .map((choice) => choice.type === "lineup" && isWrittenReport
       ? { ...choice, label: "Starting XI / Onze Inicial", description: "Starting lineup in a broadcast format" }
-      : choice);
+      : choice)
+    .sort((a, b) => order ? order.indexOf(a.type) - order.indexOf(b.type) : 0);
   return (
     <div className="modal-backdrop" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="slide-type-picker" role="dialog" aria-modal="true" aria-labelledby="slide-picker-title">
