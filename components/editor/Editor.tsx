@@ -74,7 +74,7 @@ export function Editor() {
         const result = await response.json() as Account;
         setAccount(result);
         if (isTrainingExercisesProduct(APP_PRODUCT.variant) && shouldOpenTrainingSetupRef.current) setTrainingSetupOpen(true);
-        loadFavorites(`${APP_PRODUCT.variant}:tool-favorites:${result.workspace.id}:${result.user.id}`);
+        if (APP_PRODUCT.variant !== "game-review") loadFavorites(`${APP_PRODUCT.variant}:tool-favorites:${result.workspace.id}:${result.user.id}`);
       }
     });
   }, [loadFavorites, router]);
@@ -357,7 +357,7 @@ export function Editor() {
         <SlideList onAdd={() => setPickerOpen(true)} />
         {selectedSlide ? (
           selectedSlide.content.kind === "video" ? (
-            <div className="editor-grid video-slide-editor">
+            <div className={`editor-grid video-slide-editor${APP_PRODUCT.variant === "game-review" ? " without-favorites" : ""}`}>
               <ToolRail />
               <VideoPlayer
                 ref={playerRef}

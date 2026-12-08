@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown, ChevronUp, Pencil, Star, X } from "lucide-react";
 import { useEditorStore } from "@/store/useEditorStore";
 import { TOOLS } from "@/components/tools/toolDefinitions";
+import { APP_PRODUCT } from "@/lib/product";
 
 export function ToolRail() {
   const { tool, setTool, favorites, activeFavoriteId, ringReidentifyId, activateFavorite, renameFavorite, moveFavorite, removeFavorite } = useEditorStore();
@@ -42,7 +43,7 @@ export function ToolRail() {
     setFavoriteName("");
   };
   return (
-    <div className="tool-sidebar">
+    <div className={`tool-sidebar${APP_PRODUCT.variant === "game-review" ? " without-favorites" : ""}`}>
       <aside className="tool-rail" aria-label="Ferramentas de desenho">
         <div className="tool-section-label">TOOLS</div>
         {TOOLS.map(({ id, label, shortcut, icon: Icon }) => (
@@ -53,7 +54,7 @@ export function ToolRail() {
         ))}
         <div className="tool-hint">{hint}</div>
       </aside>
-      <aside className="favorite-rail" aria-label="Favoritos de desenho">
+      {APP_PRODUCT.variant !== "game-review" && <aside className="favorite-rail" aria-label="Favoritos de desenho">
         <div className="favorite-tools-title"><Star size={11} /> FAVORITOS</div>
         <p>Atalhos com o seu estilo</p>
         <div className="favorite-tools-list">
@@ -96,7 +97,7 @@ export function ToolRail() {
             );
           }) : <span className="favorite-tools-empty">Guarde uma figura nas propriedades para a ter sempre aqui.</span>}
         </div>
-      </aside>
+      </aside>}
     </div>
   );
 }

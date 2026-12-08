@@ -1,4 +1,5 @@
 "use client";
+import { APP_PRODUCT } from "@/lib/product";
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Copy, LocateFixed, Pencil, Star, Trash2 } from "lucide-react";
@@ -622,7 +623,7 @@ export function PropertiesPanel() {
       </section>
 
       <div className="property-actions">
-        <div className="favorite-save-editor">
+        {APP_PRODUCT.variant !== "game-review" && <div className="favorite-save-editor">
           <label>
             <span>Nome do favorito</span>
             <input
@@ -639,7 +640,7 @@ export function PropertiesPanel() {
             disabled={!favoriteName.trim()}
             onClick={() => saveDrawingAsFavorite(object.id, favoriteName)}
           ><Star size={15} /> Guardar nos favoritos</button>
-        </div>
+        </div>}
         <button className="secondary-button" disabled={layerIndex === drawings.length - 1} onClick={() => moveDrawingLayer(object.id, 1)}><ArrowUp size={15} /> Mover para cima</button>
         <button className="secondary-button" disabled={layerIndex <= 0} onClick={() => moveDrawingLayer(object.id, -1)}><ArrowDown size={15} /> Mover para baixo</button>
         <button className="secondary-button" onClick={() => duplicateDrawing(object.id)}><Copy size={15} /> Duplicar</button>
