@@ -6,13 +6,14 @@ import { CheckCircle2, FileVideo2, LoaderCircle, X, XCircle } from "lucide-react
 import { DrawingPreviewCanvas } from "@/components/canvas/DrawingPreviewCanvas";
 import { APP_PRODUCT } from "@/lib/product";
 import { SlideRenderer } from "@/components/slides/SlideRenderer";
-import type { AnalysisSlide, VideoSlideContent } from "@/types/slide";
+import type { AnalysisSlide, VideoSlideContent, TrainingSessionDetails } from "@/types/slide";
 import { freezeFramesInsideClip, getSlidePresentationDuration, sourceTimeToTimeline, timelineTimeToSource } from "@/utils/videoTimeline";
 import { slideBackgroundVideoUrl } from "@/utils/slideMedia";
 import { hexToRgba } from "@/utils/color";
 
 interface Props {
   slides: AnalysisSlide[];
+  trainingSession?: TrainingSessionDetails | null;
   selectedSlideId: string | null;
   projectName: string;
   onClose: () => void;
@@ -154,7 +155,7 @@ function formatDuration(seconds: number) {
   return `${minutes}:${remainder.toString().padStart(2, "0")}`;
 }
 
-export function VideoExport({ slides, selectedSlideId, projectName, onClose }: Props) {
+export function VideoExport({ slides, selectedSlideId, projectName, onClose, trainingSession }: Props) {
   const [scope, setScope] = useState<"all" | "current">("all");
   const [gap, setGap] = useState(1);
   const [phase, setPhase] = useState<"config" | "working" | "done" | "error">("config");
@@ -617,7 +618,7 @@ export function VideoExport({ slides, selectedSlideId, projectName, onClose }: P
           <div className="powerpoint-export-drawing-layer">
             <DrawingPreviewCanvas drawings={activeVideo.drawings} playerTracks={activeVideo.playerTracks} currentTime={timelineTime} width={EXPORT_WIDTH} height={EXPORT_HEIGHT} getVideoElement={getVideoElement} registerCapture={registerOverlayCapture} freezeFrames={activeVideo.freezeFrames} />
           </div>
-        ) : renderSlide ? <SlideRenderer slide={renderSlide} interactive={false} showCaption={false} presentationTime={renderSlide.content.kind === "tactical-board" ? renderPresentationTime : undefined} /> : null}
+        ) : renderSlide ? <SlideRenderer slide={renderSlide} interactive={false} showCaption={false} trainingSession={trainingSession} presentationTime={renderSlide.content.kind === "tactical-board" ? renderPresentationTime : undefined} /> : null}
       </div>
     </>
   );

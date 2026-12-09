@@ -5,13 +5,14 @@ import { CheckCircle2, FileText, Image as ImageIcon, LoaderCircle, X, XCircle } 
 import { DrawingPreviewCanvas } from "@/components/canvas/DrawingPreviewCanvas";
 import { SlideRenderer } from "@/components/slides/SlideRenderer";
 import { APP_PRODUCT } from "@/lib/product";
-import type { AnalysisSlide, VideoSlideContent } from "@/types/slide";
+import type { AnalysisSlide, VideoSlideContent, TrainingSessionDetails } from "@/types/slide";
 import { hexToRgba } from "@/utils/color";
 import { slideBackgroundVideoUrl } from "@/utils/slideMedia";
 import { freezeFramesInsideClip, sourceTimeToTimeline } from "@/utils/videoTimeline";
 
 interface Props {
   slides: AnalysisSlide[];
+  trainingSession?: TrainingSessionDetails | null;
   projectName: string;
   onClose: () => void;
 }
@@ -196,7 +197,7 @@ function VideoFramePicker({ slide, source, value, onChange }: FramePickerProps) 
   );
 }
 
-export function PdfExport({ slides, projectName, onClose }: Props) {
+export function PdfExport({ slides, projectName, onClose, trainingSession }: Props) {
   const videoSlides = useMemo(() => slides.flatMap((slide) => {
     const source = frameSource(slide);
     return slide.content.kind === "video" || source ? [{ slide, source }] : [];
@@ -451,7 +452,7 @@ export function PdfExport({ slides, projectName, onClose }: Props) {
           <div className="powerpoint-export-drawing-layer">
             <DrawingPreviewCanvas drawings={activeVideo.drawings} playerTracks={activeVideo.playerTracks} currentTime={timelineTime} width={EXPORT_WIDTH} height={EXPORT_HEIGHT} getVideoElement={getVideoElement} registerCapture={registerOverlayCapture} freezeFrames={activeVideo.freezeFrames} />
           </div>
-        ) : renderSlide ? <SlideRenderer slide={renderSlide} interactive={false} showCaption={false} presentationTime={renderSlide.content.kind === "tactical-board" ? 0 : undefined} /> : null}
+        ) : renderSlide ? <SlideRenderer slide={renderSlide} interactive={false} showCaption={false} trainingSession={trainingSession} presentationTime={renderSlide.content.kind === "tactical-board" ? 0 : undefined} /> : null}
       </div>
     </>
   );

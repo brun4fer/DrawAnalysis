@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { AnalysisSlide, TrainingExerciseObject, TrainingExerciseSlideContent, TrainingPlanSlideContent, TrainingSessionDetails } from "@/types/slide";
-import { clampPitchPosition } from "@/lib/training-exercise";
+import { clampPitchPosition, curvedZigzagPath } from "@/lib/training-exercise";
 import styles from "./TrainingExerciseSlide.module.css";
 
 interface ExerciseProps {
@@ -42,11 +42,10 @@ export function TrainingExerciseSlide({ content, interactive = false, onChange, 
   const stopDrag = () => { dragRef.current = null; };
   const pitch = <svg ref={svgRef} className={`${styles.pitch}${miniature ? " training-plan-pitch" : ""}`} viewBox="0 0 100 56.25" preserveAspectRatio="xMidYMid meet" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerLeave={stopDrag} onPointerDown={() => interactive && select(undefined)}>
       <defs>
-        <pattern id="training-stripes" width="14" height="56.25" patternUnits="userSpaceOnUse"><rect width="7" height="56.25" fill={content.pitchColor} /><rect x="7" width="7" height="56.25" fill="#237a28" opacity=".32" /></pattern>
         <pattern id="goal-net" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0L1.6 1.6M1.6 0L0 1.6" stroke="#d7e3d5" strokeWidth=".13" opacity=".9" /></pattern>
         <marker id="training-arrow-head" markerWidth="4" markerHeight="4" refX="3.3" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 Z" fill="context-stroke" /></marker>
       </defs>
-      <rect width="100" height="56.25" fill="url(#training-stripes)" />
+      <rect width="100" height="56.25" fill={content.pitchColor} />
       <g fill="none" stroke={content.pitchLineColor} strokeWidth=".2" opacity=".86">
         <rect x="3.5" y="3.5" width="93" height="49.25" rx=".18" />
         <path d="M50 3.5v49.25M3.5 28.125h93" opacity=".18" />
@@ -60,7 +59,7 @@ export function TrainingExerciseSlide({ content, interactive = false, onChange, 
   if (miniature) return pitch;
   return <div className={styles.slide}>
     <header className={styles.sessionHeader}>
-      <span><b>SEASON</b>{session?.season || "—"}</span><span><b>DATE</b>{session?.date || "—"}</span><span><b>MICROCYCLE</b>{session?.microcycle || "—"}</span><span><b>TRAINING UNIT</b>{session?.trainingUnit || "—"}</span>
+      <span><b>SEASON</b>{session?.season || "—"}</span><span><b>TEAM</b>{session?.team || "—"}</span><span><b>DATE</b>{session?.date || "—"}</span><span><b>MICROCYCLE</b>{session?.microcycle || "—"}</span><span><b>TRAINING UNIT</b>{session?.trainingUnit || "—"}</span>
     </header>
     <div className={styles.exerciseBody}><section className={styles.pitchPanel}><h1>{content.title || "EXERCISE"}</h1>{pitch}</section><aside className={styles.description}><h2>DESCRIPTION</h2>{interactive ? <textarea value={content.description ?? ""} placeholder="Add the exercise description…" onChange={(event) => onChange?.({ ...content, description: event.target.value })} /> : <p>{content.description || "No description."}</p>}</aside></div>
   </div>;
@@ -81,7 +80,7 @@ function TrainingObject({ object, selected, onPointerDown }: { object: TrainingE
     const labelY = y + w / 2 + 2.1;
     const labelWidth = Math.max(5.2, label.length * .98 + 1.25);
     return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}>
-      <circle cx={x} cy={y} r={Math.max(1.7, w / 2)} fill={color} stroke="#ffffff" strokeWidth=".35" />
+      <circle cx={x} cy={y} r={w / 2} fill={color} stroke="#ffffff" strokeWidth=".25" />
       {object.labelBackgroundEnabled ? <rect x={x - labelWidth / 2} y={labelY - 1.55} width={labelWidth} height={2.15} rx=".38" fill={object.labelBackgroundColor || "#111111"} /> : null}
       <text className={styles.name} x={x} y={labelY} textAnchor="middle" fontSize="1.65" fill={object.labelColor || "#ffffff"}>{label}</text>
     </g>;
@@ -89,11 +88,10 @@ function TrainingObject({ object, selected, onPointerDown }: { object: TrainingE
   if (object.type === "pole") return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}><ellipse cx={x} cy={y + h / 2 - .4} rx={w / 2} ry={Math.max(.7, h * .11)} fill="#171717" /><path d={`M${x} ${y + h / 2 - .55}V${y - h / 2}`} stroke={color} strokeWidth={Math.max(.6, w * .32)} strokeLinecap="round" /><path d={`M${x + .32} ${y + h / 2 - .8}V${y - h / 2 + .35}`} stroke="#ff7666" strokeWidth=".16" /></g>;
   if (object.type === "cone") return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}><ellipse cx={x} cy={y} rx={w / 2} ry={Math.max(.75, h / 2)} fill={color} /><ellipse cx={x} cy={y} rx={w * .21} ry={Math.max(.25, h * .2)} fill="#4c9633" stroke="#ff6a55" strokeWidth=".18" /><ellipse cx={x} cy={y + h * .08} rx={w * .43} ry={Math.max(.4, h * .34)} fill="none" stroke="#ff8273" strokeWidth=".16" /></g>;
   if (object.type === "goal") return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}><rect x={x - w / 2} y={y - h / 2} width={w} height={h} fill="url(#goal-net)" stroke={color} strokeWidth=".35" /><path d={`M${x - w / 2} ${y - h / 2}h${w}M${x - w / 2} ${y + h / 2}h${w}`} stroke="#ffffff" strokeWidth=".35" /></g>;
-  if (object.type === "ball") return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}><circle cx={x} cy={y} r={w / 2} fill="#fff" stroke="#151515" strokeWidth=".18" /><path d={`M${x - w * .2} ${y}l${w * .2}-${w * .18} ${w * .2} ${w * .18}-${w * .13} ${w * .18}z`} fill="#121212" /><path d={`M${x - w * .36} ${y - w * .12}l${w * .15} ${w * .08}M${x + w * .33} ${y - w * .14}l-${w * .16} ${w * .08}M${x} ${y + w * .38}v-${w * .17}`} stroke="#151515" strokeWidth=".14" /></g>;
+  if (object.type === "ball") return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}><circle cx={x} cy={y} r={w / 2} fill="#fff" stroke="#151515" strokeWidth=".15" /><path d={`M${x} ${y - w * .17}l${w * .17} ${w * .12}-${w * .07} ${w * .2}h-${w * .2}l-${w * .07}-${w * .2}z`} fill="#151515" /></g>;
   if (object.type === "text") return <g className={cls} transform={transform} onPointerDown={onPointerDown} opacity={opacity}><text className={styles.text} x={x} y={y} textAnchor="middle" fontSize={object.fontSize ?? 3} fontWeight={object.fontFamily === "heavy" ? 900 : object.fontFamily === "condensed" ? 700 : 500} fontFamily={object.fontFamily === "condensed" ? "Arial Narrow, Arial, sans-serif" : "Inter, Arial, sans-serif"} fill={color} style={object.shadow ? { filter: "drop-shadow(.18px .22px .14px rgba(0,0,0,.65))" } : undefined}>{object.label || "TEXT"}</text></g>;
   if (object.type === "zigzag-arrow") {
-    const points = Array.from({ length: 7 }, (_, index) => `${x - w / 2 + index * (w / 6)},${y + (index % 2 ? -h / 2 : h / 2)}`).join(" ");
-    return <g className={cls} transform={transform} onPointerDown={onPointerDown}><polyline points={points} {...strokeProps} markerEnd="url(#training-arrow-head)" /></g>;
+    return <g className={cls} transform={transform} onPointerDown={onPointerDown}><path d={curvedZigzagPath(x, y, w, h)} {...strokeProps} markerEnd="url(#training-arrow-head)" /></g>;
   }
   if (object.type === "line") return <g className={cls} transform={transform} onPointerDown={onPointerDown}><line x1={x - w / 2} y1={y} x2={x + w / 2} y2={y} {...strokeProps} /></g>;
   return <g className={cls} transform={transform} onPointerDown={onPointerDown}><line x1={x - w / 2} y1={y} x2={x + w / 2} y2={y} {...strokeProps} markerEnd="url(#training-arrow-head)" /></g>;
@@ -129,7 +127,7 @@ export function TrainingPlanSlide({ content, interactive = false, onChange, sess
     onChange?.({ ...content, texts: content.texts.map((text) => text.id === drag.id ? { ...text, x: clampPitchPosition(drag.x + ((event.clientX - drag.startX) / rect.width) * 100), y: clampPitchPosition(drag.y + ((event.clientY - drag.startY) / rect.height) * 100) } : text) });
   };
   return <div ref={planRef} className={styles.plan} style={{ background: content.backgroundColor ?? "#ffffff" }} onPointerMove={moveText} onPointerUp={() => { dragRef.current = null; }} onPointerLeave={() => { dragRef.current = null; }}>
-    <header className={styles.planHeader}><span><b>SEASON</b>{session?.season || "—"}</span><span><b>DATE</b>{session?.date || "—"}</span><span><b>MICROCYCLE</b>{session?.microcycle || "—"}</span><span><b>TRAINING UNIT</b>{session?.trainingUnit || "—"}</span></header>
+    <header className={styles.planHeader}><span><b>SEASON</b>{session?.season || "—"}</span><span><b>TEAM</b>{session?.team || "—"}</span><span><b>DATE</b>{session?.date || "—"}</span><span><b>MICROCYCLE</b>{session?.microcycle || "—"}</span><span><b>TRAINING UNIT</b>{session?.trainingUnit || "—"}</span></header>
     {exercises.length ? <div className={`${styles.planGrid} ${content.layout === "overview-grid" ? styles.overviewGrid : content.layout === "timeline" ? styles.timeline : styles.sessionGrid}`}>
       {exercises.map((exercise, index) => {
         const exerciseContent = exercise.content as TrainingExerciseSlideContent;

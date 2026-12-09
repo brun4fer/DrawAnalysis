@@ -85,9 +85,10 @@ export async function POST(request: Request) {
 
   const session = body.session;
   if (!validSession(session)) return Response.json({ error: "Training session details are required." }, { status: 400 });
-  const match = projects.find((project) => {
+  const matches = projects.filter((project) => {
     const trainingSession = sessionFrom(project);
     return trainingSession?.date === session.date && trainingSession.season === session.season && trainingSession.microcycle === session.microcycle && trainingSession.trainingUnit === session.trainingUnit;
   });
-  return Response.json({ plan: match ? planFrom(match) : null });
+  if (matches.length > 1) return Response.json({ error: "Multiple training plans have the same date, season, microcycle and unit. Select the intended project explicitly." }, { status: 409 });
+  return Response.json({ plan: matches[0] ? planFrom(matches[0]) : null });
 }

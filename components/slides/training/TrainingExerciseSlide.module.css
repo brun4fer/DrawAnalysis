@@ -1,8 +1,8 @@
 .slide { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #f7f4ed; color: #161616; padding: 36px 48px 42px; box-sizing: border-box; user-select: none; }
-.sessionHeader, .planHeader { height: 46px; display: grid; grid-template-columns: repeat(4, 1fr); align-items: start; border-bottom: 1px solid #b8b6ae; font-size: 16px; letter-spacing: .02em; }
+.sessionHeader, .planHeader { height: 46px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; border-bottom: 1px solid #b8b6ae; font-size: 16px; letter-spacing: .02em; }
 .sessionHeader span, .planHeader span { display: grid; gap: 5px; }
 .sessionHeader b, .planHeader b { font-size: 10px; letter-spacing: .14em; color: #5a5a55; }
-.exerciseBody { height: calc(100% - 46px); display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .72fr); gap: 36px; padding-top: 24px; box-sizing: border-box; }
+.exerciseBody { height: calc(100% - 46px); display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, .68fr); gap: 24px; padding-top: 24px; box-sizing: border-box; }
 .pitchPanel { min-width: 0; display: grid; grid-template-rows: 32px minmax(0, 1fr); }
 .pitchPanel h1 { margin: 0; font-size: 23px; letter-spacing: .03em; }
 .description { border-left: 1px solid #c7c5be; padding: 2px 0 0 28px; min-width: 0; }

@@ -425,6 +425,7 @@ export interface TrainingPlanSlideContent {
 export interface TrainingSessionDetails {
   date: string;
   season: string;
+  team?: string;
   microcycle: string;
   trainingUnit: string;
 }

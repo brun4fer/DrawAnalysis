@@ -1,6 +1,6 @@
 "use client";
 
-import { AlignLeft, ClipboardList, ClipboardType, Dumbbell, Film, ImageIcon, Landmark, LayoutPanelTop, LayoutTemplate, Presentation, ShieldHalf, UserRoundSearch, X } from "lucide-react";
+import { AlignLeft, ClipboardList, ClipboardType, Dumbbell, Film, ImageIcon, Landmark, LayoutTemplate, Presentation, ShieldHalf, UserRoundSearch, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { SlideType } from "@/types/slide";
 import { APP_PRODUCT, isTrainingExercisesProduct, isWrittenReportProduct, supportsPlayerProfile } from "@/lib/product";
@@ -22,7 +22,6 @@ const choices: Array<{ type: SlideType; label: string; description: string; icon
 
 const trainingChoices: Array<{ type: SlideType; label: string; description: string; icon: LucideIcon }> = [
   { type: "training-exercise", label: "Exercise", description: "Football pitch to create one training exercise", icon: Dumbbell },
-  { type: "training-plan", label: "Training plan", description: "Organise selected exercises into a session plan", icon: LayoutPanelTop },
 ];
 
 export function SlideTypePicker({ onSelect, onClose }: Props) {
