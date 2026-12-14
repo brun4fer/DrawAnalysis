@@ -1,0 +1,23 @@
+﻿"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Check, ChevronDown, ChevronUp, Pencil, Star, X } from "lucide-react";
+import { useEditorStore } from "@/store/useEditorStore";
+import { TRAINING_OBJECT_LABELS } from "@/lib/training-exercise";
+import type { TrainingExerciseObject } from "@/types/slide";
+import { createId } from "@/utils/id";
+
+export function TrainingFavoritesRail() {
+  const [favorites, setFavorites] = useState<TrainingExerciseObject[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const { slides, selectedSlideId, updateSlide } = useEditorStore();
+  const refresh = useCallback(async () => { try { const r = await fetch("/api/training-catalog"); if (!r.ok) throw new Error(); const data = await r.json() as { favorites?: TrainingExerciseObject[] }; setFavorites(Array.isArray(data.favorites) ? data.favorites : []); setError(""); } catch { setError("Não foi possível carregar os favoritos."); } }, []);
+  useEffect(() => { void Promise.resolve().then(refresh); const listener = () => { void refresh(); }; window.addEventListener("training-favorites-changed", listener); return () => window.removeEventListener("training-favorites-changed", listener); }, [refresh]);
+  const save = async (next: TrainingExerciseObject[]) => {
+    try { const r = await fetch("/api/training-catalog"); if (!r.ok) throw new Error(); const catalog = await r.json() as { seasons: string[]; teams: string[] }; const result = await fetch("/api/training-catalog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasons: catalog.seasons, teams: catalog.teams, favorites: next }) }); if (!result.ok) throw new Error(); setFavorites(next); setError(""); window.dispatchEvent(new Event("training-favorites-changed")); } catch { setError("Não foi possível guardar os favoritos."); }
+  };
+  const apply = (favorite: TrainingExerciseObject) => { const slide = slides.find((item) => item.id === selectedSlideId); if (!slide || slide.content.kind !== "training-exercise") return; const object = { ...favorite, id: createId(), x: 50, y: 28.125, playerId: undefined, playerNumber: undefined, playerPhoto: undefined, showPlayerPhoto: false }; updateSlide(slide.id, { content: { ...slide.content, objects: [...slide.content.objects, object], selectedObjectId: object.id } }); };
+  const move = (index: number, step: number) => { const next = [...favorites]; const target = index + step; if (target < 0 || target >= next.length) return; [next[index], next[target]] = [next[target], next[index]]; void save(next); };
+  return <aside className="favorite-rail training-favorite-rail" aria-label="Favoritos de desenho"><div className="favorite-tools-title"><Star size={11} /> FAVORITOS</div><p>Atalhos com o seu estilo</p>{error && <span role="alert">{error}</span>}<div className="favorite-tools-list">{favorites.length ? favorites.map((favorite, index) => <div className="favorite-tool-row" key={favorite.id}>{editing === favorite.id ? <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) void save(favorites.map((item) => item.id === favorite.id ? { ...item, favoriteName: name.trim() } : item)); setEditing(null); }}><input autoFocus maxLength={48} aria-label="Nome do favorito" value={name} onChange={(event) => setName(event.target.value)} /><button type="submit" title="Guardar nome"><Check size={12} /></button></form> : <button className="favorite-tool-button" onClick={() => apply(favorite)}><span className="favorite-tool-icon"><Star size={15} /><i style={{ background: favorite.color }} /></span><span>{favorite.favoriteName || favorite.label || TRAINING_OBJECT_LABELS[favorite.type] || favorite.type}</span></button>}<div className="favorite-tool-actions"><button disabled={index === 0} title="Subir favorito" onClick={() => move(index, -1)}><ChevronUp size={11} /></button><button disabled={index === favorites.length - 1} title="Descer favorito" onClick={() => move(index, 1)}><ChevronDown size={11} /></button><button title="Mudar nome" onClick={() => { setEditing(favorite.id); setName(favorite.favoriteName || favorite.label || TRAINING_OBJECT_LABELS[favorite.type]); }}><Pencil size={10} /></button><button className="favorite-tool-remove" title="Remover favorito" onClick={() => void save(favorites.filter((item) => item.id !== favorite.id))}><X size={11} /></button></div></div>) : <span className="favorite-tools-empty">Guarde uma figura nas propriedades para a ter sempre aqui.</span>}</div></aside>;
+}

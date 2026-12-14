@@ -11,6 +11,7 @@ export const TRAINING_OBJECT_LABELS: Record<TrainingExerciseObjectType, string> 
   goal: "Goal",
   ball: "Ball",
   text: "Text",
+  zone: "Exercise zone",
 };
 
 const DEFAULTS: Record<TrainingExerciseObjectType, Omit<TrainingExerciseObject, "id" | "type">> = {
@@ -22,6 +23,7 @@ const DEFAULTS: Record<TrainingExerciseObjectType, Omit<TrainingExerciseObject, 
   cone: { x: 50, y: 50, width: 3, height: 1.7, color: "#df241e", opacity: 1 },
   goal: { x: 50, y: 50, width: 3, height: 8, color: "#f6f7ef", opacity: 1 },
   ball: { x: 50, y: 50, width: 1.8, height: 1.8, color: "#ffffff", opacity: 1 },
+  zone: { x: 50, y: 28.125, width: 22, height: 14, color: "#ffffff", strokeWidth: .45, dashed: true, opacity: 1 },
   text: { x: 50, y: 50, width: 0, height: 0, color: "#ffffff", label: "TEXT", fontSize: 2.4, fontFamily: "heavy", shadow: false, opacity: 1 },
 };
 
@@ -40,7 +42,7 @@ export function createTrainingExerciseObject(type: TrainingExerciseObjectType, o
     type,
     ...base,
     x: Math.min(88, base.x + nudged * 4),
-    y: Math.min(86, base.y + nudged * 3),
+    y: Math.min(51, 28.125 + nudged * 3),
     label: type === "text" ? `TEXT ${offset + 1}` : base.label,
   };
 }

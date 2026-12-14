@@ -12,6 +12,7 @@ model User {
   id                 String   @id @default(cuid())
   name               String
   username           String   @unique
+  ssoSubject         String?  @unique
   email              String?  @unique
   passwordHash       String
   mustChangePassword Boolean  @default(false)

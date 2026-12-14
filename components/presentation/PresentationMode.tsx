@@ -4,12 +4,14 @@ import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useEditorStore } from "@/store/useEditorStore";
 import { SlideRenderer } from "@/components/slides/SlideRenderer";
 import { getSlidePresentationDuration } from "@/utils/videoTimeline";
+import { seekPreviewVideo } from "@/utils/presentationNavigation";
 import type { TrainingSessionDetails } from "@/types/slide";
 
 interface Props { onClose: () => void; trainingSession?: TrainingSessionDetails | null }
 
 const PRESENTATION_TICK_MS = 1000 / 30;
 const MAX_TICK_DELTA_SECONDS = .1;
+const DOUBLE_ARROW_INTERVAL_MS = 350;
 
 function getActiveSlide(playhead: number, durations: number[]) {
   let start = 0;
@@ -58,6 +60,12 @@ export function PresentationMode({ onClose, trainingSession }: Props) {
   const enteredFullscreenRef = useRef(false);
   const tacticalStepRef = useRef({ slideId: "", completed: 0 });
   const tacticalAnimatingRef = useRef(false);
+  const pendingArrowRef = useRef<{ key: "ArrowLeft" | "ArrowRight"; slideId: string; timer: number; seek: () => void } | null>(null);
+
+  useEffect(() => () => {
+    if (pendingArrowRef.current) window.clearTimeout(pendingArrowRef.current.timer);
+    pendingArrowRef.current = null;
+  }, []);
 
   const active = getActiveSlide(playhead, durations);
   const slide = slides[active.index];
@@ -119,9 +127,36 @@ export function PresentationMode({ onClose, trainingSession }: Props) {
           : { slideId: "", completed: 0 };
         setPlaying(slides[index]?.content.kind !== "tactical-board");
       };
-      if (event.key === "Escape") { onClose(); return; }
+      if (event.key === "Escape") { if (pendingArrowRef.current) window.clearTimeout(pendingArrowRef.current.timer); pendingArrowRef.current = null; onClose(); return; }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
+        if (event.repeat) return;
+        if (currentSlide?.content.kind === "video") {
+          const key = event.key;
+          const pending = pendingArrowRef.current;
+          if (pending) {
+            window.clearTimeout(pending.timer);
+            pendingArrowRef.current = null;
+            if (pending.key === key && pending.slideId === currentSlide.id) {
+              goToSlide(currentActive.index + (key === "ArrowLeft" ? -1 : 1));
+              return;
+            }
+            pending.seek();
+          }
+          const slideId = currentSlide.id;
+          const seek = () => {
+            const activeNow = getActiveSlide(playheadRef.current, durations);
+            const slideNow = slides[activeNow.index];
+            if (slideNow?.id !== slideId || slideNow.content.kind !== "video") return;
+            const elapsed = seekPreviewVideo(slideNow.content, activeNow.elapsed, durations[activeNow.index], key === "ArrowLeft" ? -5 : 5);
+            const target = activeNow.start + elapsed;
+            playheadRef.current = target;
+            setPlayhead(target);
+          };
+          const timer = window.setTimeout(() => { pendingArrowRef.current = null; seek(); }, DOUBLE_ARROW_INTERVAL_MS);
+          pendingArrowRef.current = { key, slideId, timer, seek };
+          return;
+        }
         if (currentSlide?.content.kind !== "tactical-board") {
           goToSlide(currentActive.index + (event.key === "ArrowLeft" ? -1 : 1));
           return;
@@ -201,7 +236,7 @@ export function PresentationMode({ onClose, trainingSession }: Props) {
 
   if (!slide) return null;
   return (
-    <div className="presentation-mode presentation-builder-preview presentation-clean" aria-label="Pré-visualização em ecrã inteiro. Use as setas para navegar e Espaço para reproduzir ou pausar vídeos.">
+    <div className="presentation-mode presentation-builder-preview presentation-clean" aria-label="Pré-visualização em ecrã inteiro. Nos vídeos, use as setas uma vez para avançar ou recuar cinco segundos e duas vezes para mudar de slide. Espaço reproduz ou pausa.">
       <div className="presentation-content">
         {/* A video preview owns media, drawing and timeline state. Remount it
             when the presentation moves to another slide so a decoded frame or

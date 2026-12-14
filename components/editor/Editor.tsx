@@ -17,6 +17,9 @@ import { StaticSlideFooter } from "@/components/slides/StaticSlideFooter";
 import { CloudLibraryModal, type CloudAssetSelection } from "@/components/cloud/CloudLibraryModal";
 import { ProjectLibraryModal } from "@/components/projects/ProjectLibraryModal";
 import { TrainingSessionSetupModal } from "@/components/training/TrainingSessionSetupModal";
+import { TrainingFavoritesRail } from "@/components/slides/training/TrainingFavoritesRail";
+import { TrainingTeamModal } from "@/components/training/TrainingTeamModal";
+import { TrainingParticipantsModal } from "@/components/training/TrainingParticipantsModal";
 import { TrainingExportModal } from "@/components/training/TrainingExportModal";
 import { createTrainingPlanPages } from "@/lib/training-export";
 import { useEditorStore } from "@/store/useEditorStore";
@@ -50,12 +53,15 @@ export function Editor() {
   const [pdfExportOpen, setPdfExportOpen] = useState(false);
   const [projectId, setProjectId] = useState<string | null>(null);
   const creatingTrainingRef = useRef(false);
+  const savedTrainingSnapshot = useRef<string | null>(null);
   const [projectName, setProjectName] = useState<string>(APP_PRODUCT.defaultProjectName);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [account, setAccount] = useState<Account | null>(null);
   const [notice, setNotice] = useState("");
   const [trainingSession, setTrainingSession] = useState<TrainingSessionDetails | null>(null);
   const [trainingSetupOpen, setTrainingSetupOpen] = useState(false);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [trainingExport, setTrainingExport] = useState<"video" | "pdf" | null>(null);
   const [trainingExportSlides, setTrainingExportSlides] = useState<AnalysisSlide[]>([]);
   const [automaticUploads, setAutomaticUploads] = useState<Record<string, AutomaticUpload>>({});
@@ -87,14 +93,15 @@ export function Editor() {
 
   useEffect(() => {
     const hasLocalVideo = slides.some((slide) => slide.content.kind === "video" && slide.content.fileName.trim() && !slide.content.mediaAssetId);
-    if (!hasLocalVideo) return;
+    const hasUnsavedTraining = isTrainingExercisesProduct(APP_PRODUCT.variant) && !!trainingSession && savedTrainingSnapshot.current !== JSON.stringify({ slides, trainingSession });
+    if (!hasLocalVideo && !hasUnsavedTraining) return;
     const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
-  }, [slides]);
+  }, [slides, trainingSession]);
 
   useEffect(() => {
     for (const slide of slides) {
@@ -109,13 +116,20 @@ export function Editor() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || presenting || pickerOpen || cloudOpen || projectsOpen || videoExportOpen || pdfExportOpen) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if ((target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable || target.closest("[role=dialog]"))) || presenting || pickerOpen || cloudOpen || projectsOpen || videoExportOpen || pdfExportOpen || teamOpen || participantsOpen || trainingSetupOpen || document.querySelector("[role=dialog]")) return;
       const modifier = event.ctrlKey || event.metaKey;
       if (modifier && event.key.toLowerCase() === "s") { event.preventDefault(); void saveProject(); return; }
       if (modifier && event.key.toLowerCase() === "z") { event.preventDefault(); event.shiftKey ? redo() : undo(); return; }
       if (modifier && event.key.toLowerCase() === "y") { event.preventDefault(); redo(); return; }
-      if (!isVideoSlide) return;
+      if (!isVideoSlide) {
+        if ((event.key === "Delete" || event.key === "Backspace") && selectedSlide?.content.kind === "training-exercise" && selectedSlide.content.selectedObjectId) {
+          event.preventDefault();
+          const content = selectedSlide.content;
+          updateSlide(selectedSlide.id, { content: { ...content, objects: content.objects.filter((object) => object.id !== content.selectedObjectId), selectedObjectId: undefined } });
+        }
+        return;
+      }
       if (event.code === "Space") { event.preventDefault(); playerRef.current?.toggle(); return; }
       if (event.key === "ArrowLeft") { event.preventDefault(); playerRef.current?.seekBy(-1); return; }
       if (event.key === "ArrowRight") { event.preventDefault(); playerRef.current?.seekBy(1); return; }
@@ -257,15 +271,16 @@ export function Editor() {
     addSlide(imageSlide);
   };
 
-  async function persistProject(projectSlides: AnalysisSlide[]) {
+  async function persistProject(projectSlides: AnalysisSlide[], sessionOverride = trainingSession) {
     if (!projectId) return;
     setSaveState("saving");
     setNotice("");
     try {
-      const data = { slides: prepareSlidesForStorage(projectSlides, { selectedSlideId, drawings }), ...(isTrainingExercisesProduct(APP_PRODUCT.variant) && trainingSession ? { trainingSession } : {}) };
+      const data = { slides: prepareSlidesForStorage(projectSlides, { selectedSlideId, drawings }), ...(isTrainingExercisesProduct(APP_PRODUCT.variant) && sessionOverride ? { trainingSession: sessionOverride } : {}) };
       const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: projectName, data }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível guardar a apresentação.");
+      if (isTrainingExercisesProduct(APP_PRODUCT.variant)) savedTrainingSnapshot.current = JSON.stringify({ slides: projectSlides, trainingSession: sessionOverride });
       setSaveState("saved");
       window.setTimeout(() => setSaveState("idle"), 1800);
     } catch (caught) {
@@ -274,7 +289,8 @@ export function Editor() {
     }
   }
 
-  async function saveProject() {
+  async function saveProject(confirmedSession?: TrainingSessionDetails) {
+    if (isTrainingExercisesProduct(APP_PRODUCT.variant) && trainingSession && !confirmedSession) { setParticipantsOpen(true); return; }
     if (isTrainingExercisesProduct(APP_PRODUCT.variant) && !trainingSession && !projectId) { setTrainingSetupOpen(true); return; }
     if (!projectId) { setProjectsOpen(true); return; }
     let preparedSlides: AnalysisSlide[];
@@ -289,7 +305,7 @@ export function Editor() {
       setCloudOpen(true);
       return;
     }
-    await persistProject(preparedSlides);
+    await persistProject(preparedSlides, confirmedSession ?? trainingSession);
   }
 
   async function logout() {
@@ -314,6 +330,7 @@ export function Editor() {
     sourceUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     sourceUrlsRef.current.clear();
     localFilesRef.current.clear();
+    if (isTrainingExercisesProduct(APP_PRODUCT.variant)) savedTrainingSnapshot.current = JSON.stringify({ slides: project.slides, trainingSession: project.trainingSession ?? null });
     setProjectId(project.id);
     setProjectName(project.name);
     setTrainingSession(project.trainingSession ?? null);
@@ -348,7 +365,7 @@ export function Editor() {
   return (
     <main className="app-shell presentation-builder">
       <input ref={inputRef} className="sr-only" type="file" accept="video/*" onChange={(event) => { openFile(event.target.files?.[0]); event.target.value = ""; }} />
-      <TopBar filename={filename} isVideoSlide={isVideoSlide} onOpen={() => inputRef.current?.click()} onPreview={openPreview} onCapture={captureAsImageSlide} onCloud={() => setCloudOpen(true)} onProjects={() => setProjectsOpen(true)} onSave={() => void saveProject()} onExportVideo={openVideoExport} onExportPdf={openPdfExport} onNewTraining={isTrainingExercisesProduct(APP_PRODUCT.variant) ? () => { if ((projectId || trainingSession) && !window.confirm("Create a new training? Save the current project first if needed.")) return; setTrainingSetupOpen(true); } : undefined} onLogout={() => void logout()} projectName={projectName} saveState={saveState} account={account} />
+      <TopBar filename={filename} isVideoSlide={isVideoSlide} onOpen={() => inputRef.current?.click()} onPreview={openPreview} onCapture={captureAsImageSlide} onCloud={() => setCloudOpen(true)} onProjects={() => setProjectsOpen(true)} onSave={() => void saveProject()} onTeam={isTrainingExercisesProduct(APP_PRODUCT.variant) ? () => setTeamOpen(true) : undefined} onExportVideo={openVideoExport} onExportPdf={openPdfExport} onNewTraining={isTrainingExercisesProduct(APP_PRODUCT.variant) ? () => { if ((projectId || trainingSession) && !window.confirm("Create a new training? Save the current project first if needed.")) return; setTrainingSetupOpen(true); } : undefined} onLogout={() => void logout()} projectName={projectName} saveState={saveState} account={account} />
       {notice && <button className="editor-notice" onClick={() => setNotice("")}>{notice}<span>×</span></button>}
       {activeAutomaticUpload && (
         <div className="automatic-cloud-upload" role="status">
@@ -385,9 +402,10 @@ export function Editor() {
               <PropertiesPanel />
             </div>
           ) : (
-            <div className="static-editor-grid">
+            <div className={`static-editor-grid${isTrainingExercisesProduct(APP_PRODUCT.variant) && selectedSlide.content.kind === "training-exercise" ? " training-editor-grid" : ""}`}>
+              {isTrainingExercisesProduct(APP_PRODUCT.variant) && selectedSlide.content.kind === "training-exercise" && <TrainingFavoritesRail />}
               <SlideRenderer slide={selectedSlide} trainingSession={trainingSession} onContentChange={(content) => updateSlide(selectedSlide.id, { content })} />
-              <SlidePropertiesPanel />
+              <SlidePropertiesPanel trainingSession={trainingSession} onTrainingSessionChange={setTrainingSession} />
             </div>
           )
         ) : <div className="no-slide-workspace"><button onClick={() => isTrainingExercisesProduct(APP_PRODUCT.variant) ? addNewSlide("training-exercise") : setPickerOpen(true)}>+ Add Slide</button><span>Crie o primeiro slide da apresentação.</span></div>}
@@ -404,12 +422,15 @@ export function Editor() {
           const response = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: `${session.team} · Training ${session.date} · MC ${session.microcycle} · TU ${session.trainingUnit}`, data: { slides: storedSlides, trainingSession: session } }) });
           const result = await response.json() as { project?: { id: string; name: string }; error?: string };
           if (!response.ok || !result.project) { setNotice(result.error || "Could not create the training project."); return; }
+          savedTrainingSnapshot.current = JSON.stringify({ slides: nextSlides, trainingSession: session });
           replacePresentation(nextSlides); setTrainingSession(session); setTrainingSetupOpen(false);
           setProjectId(result.project.id); setProjectName(result.project.name); setSaveState("saved");
           } catch { setNotice("Could not create the training project. Please try again."); }
           finally { creatingTrainingRef.current = false; }
         })();
       }} />}
+      {teamOpen && <TrainingTeamModal session={trainingSession} onClose={() => setTeamOpen(false)} />}
+      {participantsOpen && trainingSession && <TrainingParticipantsModal session={trainingSession} slides={slides} onCancel={() => setParticipantsOpen(false)} onConfirm={(session) => { setParticipantsOpen(false); setTrainingSession(session); void saveProject(session); }} />}
       {trainingExport && <TrainingExportModal slides={slides} onCancel={() => setTrainingExport(null)} onConfirm={(ids: string[], layout: TrainingPlanLayout) => { setTrainingExportSlides(createTrainingPlanPages(ids, layout)); if (trainingExport === "pdf") setPdfExportOpen(true); else setVideoExportOpen(true); setTrainingExport(null); }} />}
       {cloudOpen && <CloudLibraryModal localFile={selectedSlide ? localFilesRef.current.get(selectedSlide.id) : null} backgroundUpload={selectedSlide ? automaticUploads[selectedSlide.id] : undefined} onSelect={selectCloudAsset} onClose={() => setCloudOpen(false)} />}
       {projectsOpen && <ProjectLibraryModal slides={slides} selectedSlideId={selectedSlideId} activeDrawings={drawings} onPrepareForSave={ensureLocalVideosInCloud} onClose={() => setProjectsOpen(false)} onResolveMissingVideo={(slideId) => { setProjectsOpen(false); setSelectedSlideId(slideId); setCloudOpen(true); }} onOpen={openStoredProject} />}

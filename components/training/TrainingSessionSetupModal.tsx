@@ -11,7 +11,7 @@ export function TrainingSessionSetupModal({ onCreate, onOpenProjects, onClose }:
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { void fetch("/api/training-catalog").then(async (response) => { if (!response.ok) throw new Error("Could not load the saved seasons and teams."); setCatalog(await response.json() as Catalog); }).catch((caught: Error) => setError(caught.message)).finally(() => setLoading(false)); }, []);
+  useEffect(() => { void fetch("/api/training-catalog").then(async (response) => { if (!response.ok) throw new Error("Could not load the saved seasons and teams."); const data = await response.json() as Catalog & { syncError?: string }; setCatalog(data); if (data.syncError) setError(data.syncError); }).catch((caught: Error) => setError(caught.message)).finally(() => setLoading(false)); }, []);
   async function add(kind: keyof Catalog, raw: string) {
     const value = raw.trim();
     if (!value) return;
@@ -20,9 +20,9 @@ export function TrainingSessionSetupModal({ onCreate, onOpenProjects, onClose }:
     setSaving(true); setError("");
     const next = { ...catalog, [kind]: [...catalog[kind], value] };
     try {
-      const response = await fetch("/api/training-catalog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
+      const response = await fetch("/api/training-catalog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasons: next.seasons, teams: next.teams }) });
       if (!response.ok) throw new Error("Could not save the season or team. Please try again.");
-      setCatalog(await response.json() as Catalog); setSession((current) => ({ ...current, [kind === "seasons" ? "season" : "team"]: value }));
+      const data = await response.json() as Catalog & { syncError?: string }; setCatalog(data); if (data.syncError) setError(data.syncError); setSession((current) => ({ ...current, [kind === "seasons" ? "season" : "team"]: value }));
       if (kind === "seasons") setNewSeason(""); else setNewTeam("");
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save."); }
     finally { setSaving(false); }

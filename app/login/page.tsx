@@ -21,6 +21,7 @@ function LoginForm() {
       const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível iniciar sessão.");
+      if (searchParams.get("sso") === "link_requires_local_login") { window.location.assign("/api/auth/sso/start"); return; }
       router.replace(searchParams.get("next") || "/");
       router.refresh();
     } catch (caught) {
@@ -34,6 +35,7 @@ function LoginForm() {
     <form className="auth-card" onSubmit={submit}>
       <div className="auth-brand"><span className="brand-mark">{APP_PRODUCT.mark}</span><span>{APP_PRODUCT.brandLead}<strong>{APP_PRODUCT.brandStrong}</strong></span></div>
       <div><span className="auth-kicker">ÁREA PRIVADA</span><h1>Iniciar sessão</h1><p>Entre no seu workspace de análise.</p></div>
+      {searchParams.get("sso") === "link_requires_local_login" && <div className="auth-error">Para associar a conta existente em seguranca, inicia sessao nesta aplicacao uma vez. Depois a ligacao ao All-in-One continua automaticamente.</div>}
       <label>Utilizador<input autoFocus autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
       <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
       {error && <div className="auth-error">{error}</div>}

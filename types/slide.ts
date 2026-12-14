@@ -361,7 +361,7 @@ export interface ImageSlideContent {
   drawings: DrawingObject[];
 }
 
-export type TrainingExerciseObjectType = "player" | "arrow" | "zigzag-arrow" | "line" | "pole" | "cone" | "goal" | "ball" | "text";
+export type TrainingExerciseObjectType = "player" | "arrow" | "zigzag-arrow" | "line" | "pole" | "cone" | "goal" | "ball" | "text" | "zone";
 
 /**
  * Coordinates are expressed as percentages of the pitch. Keeping the object
@@ -378,6 +378,11 @@ export interface TrainingExerciseObject {
   rotation?: number;
   color?: string;
   label?: string;
+  favoriteName?: string;
+  playerId?: string;
+  playerNumber?: string;
+  playerPhoto?: string;
+  showPlayerPhoto?: boolean;
   /** Player labels stay clean by default; the background is opt-in. */
   labelColor?: string;
   labelBackgroundEnabled?: boolean;
@@ -422,12 +427,23 @@ export interface TrainingPlanSlideContent {
   backgroundColor?: string;
 }
 
+export interface TrainingRosterPlayer {
+  archived?: boolean;
+  id: string;
+  team: string;
+  name: string;
+  number?: string;
+  position?: string;
+  photo?: string;
+}
+
 export interface TrainingSessionDetails {
   date: string;
   season: string;
   team?: string;
   microcycle: string;
   trainingUnit: string;
+  participantIds?: string[];
 }
 
 export type SlideContent = TitleSlideContent | TextSlideContent | LineupSlideContent | TeamOverviewSlideContent | WrittenReportSlideContent | PlayerProfileSlideContent | VideoSlideContent | MatchPresentationSlideContent | BoardSlideContent | ImageSlideContent | TrainingExerciseSlideContent | TrainingPlanSlideContent;

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const COOKIE = "draw_analysis_session";
 // This import endpoint authenticates with its own bearer secret, allowing only
 // Live Training to read a matching plan without sharing a browser session.
-const publicPaths = ["/login", "/register", "/api/auth/login", "/api/auth/register", "/api/health", "/api/training-exercises/export"];
+const publicPaths = ["/login", "/register", "/api/auth/login", "/api/auth/register", "/api/auth/sso/start", "/api/auth/sso/callback", "/api/health", "/api/training-exercises/export"];
 
 function bytes(value: string) { return new TextEncoder().encode(value); }
 function base64url(value: ArrayBuffer) { return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }

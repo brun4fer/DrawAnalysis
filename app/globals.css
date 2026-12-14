@@ -721,3 +721,6 @@ input[type="range"] { accent-color: var(--lime); }
   .app-shell { grid-template-rows: 48px minmax(220px, 1fr) 180px; }
   .tool-button { height: 34px; flex-basis: 34px; }
 }
+
+.static-editor-grid.training-editor-grid { grid-template-columns: 146px minmax(400px, 1fr) 294px; }
+.training-favorite-rail { border-right: 1px solid var(--line); }
