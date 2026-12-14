@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     if (name.length > 100) throw new Error("O nome é demasiado longo.");
     const project = await prisma.$transaction(async (tx) => {
       if (SERVER_APP_VARIANT === "training-exercises") {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
         const catalogue = await tx.project.findFirst({ where: { workspaceId: workspace.id, createdById: user.id, productVariant: "training-exercises", name: `${SETTINGS_PROJECT_PREFIX}training-catalog:${user.id}` }, select: { data: true } });
         const values = catalogue?.data as { archivedSeasons?: string[]; archivedTeams?: string[]; seasonAliases?: Record<string, string> } | undefined;
         const session = (body.data as { trainingSession?: { season?: string; team?: string } } | undefined)?.trainingSession;

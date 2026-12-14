@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     if (!/^[0-9a-f-]{36}$/i.test(deletion.operationId) || !["player", "season", "team"].includes(deletion.kind) || typeof deletion.id !== "string" || !deletion.id || deletion.id.length > 200 || typeof deletion.deleteAssociated !== "boolean") return Response.json({ error: "Invalid deletion request." }, { status: 400 });
     try {
       await prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${catalogProject.createdById}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${catalogProject.createdById}))`;
         const freshCatalog = await tx.project.findFirstOrThrow({ where: { id: catalogProject.id, createdById: catalogProject.createdById, productVariant: "training-exercises" }, select: { id: true, data: true, updatedAt: true } });
         const freshProjects = await tx.project.findMany({ where: { createdById: catalogProject.createdById, productVariant: "training-exercises", id: { not: catalogProject.id } }, select: { id: true, data: true, updatedAt: true } });
         const plan = planTrainingDeletion(freshCatalog.data as Parameters<typeof planTrainingDeletion>[0], freshProjects, deletion);
