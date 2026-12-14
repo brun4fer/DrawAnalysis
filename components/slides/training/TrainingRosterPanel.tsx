@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { TrainingExerciseObject, TrainingRosterPlayer, TrainingSessionDetails } from "@/types/slide";
+import { TrainingCatalogDeleteDialog } from "@/components/training/TrainingCatalogDeleteDialog";
 import { createId } from "@/utils/id";
 import { createTrainingExerciseObject } from "@/lib/training-exercise";
 
@@ -29,6 +30,7 @@ export function TrainingRosterPanel({ session, onSessionChange, onAddPlayer, man
   const [players, setPlayers] = useState<TrainingRosterPlayer[]>([]);
   const [form, setForm] = useState(blank);
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<TrainingRosterPlayer | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => { void fetch("/api/training-catalog").then(async (r) => { if (!r.ok) throw new Error("Could not load players."); return r.json(); }).then((data: { players?: TrainingRosterPlayer[]; syncError?: string }) => { setPlayers(Array.isArray(data.players) ? data.players : []); if (data.syncError) setError(data.syncError); }).catch((e: Error) => setError(e.message)); }, []);
@@ -63,23 +65,10 @@ export function TrainingRosterPanel({ session, onSessionChange, onAddPlayer, man
     onAddPlayer?.({ ...createTrainingExerciseObject("player"), playerId: p.id, playerNumber: p.number, label: p.name, playerPhoto: p.photo, showPlayerPhoto: false });
     if (session.participantIds && !selected.includes(p.id)) onSessionChange?.({ ...session, participantIds: [...selected, p.id] });
   };
-  const archive = async (player: TrainingRosterPlayer) => {
-    if (!window.confirm(`Remove ${player.name} from the team? Existing exercises will be preserved.`)) return;
-    try {
-      const current = await fetch("/api/training-catalog"); if (!current.ok) throw new Error("Could not load players.");
-      const catalog = await current.json() as { seasons: string[]; teams: string[]; players?: TrainingRosterPlayer[]; catalogVersion: number | null };
-      const next = (catalog.players ?? []).map((p) => p.id === player.id ? { ...p, archived: true } : p);
-      const result = await fetch("/api/training-catalog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasons: catalog.seasons, teams: catalog.teams, catalogVersion: catalog.catalogVersion, players: next }) });
-      if (!result.ok) throw new Error("Could not remove the player.");
-      const saved = await result.json() as { syncError?: string };
-      if (saved.syncError) setError(saved.syncError);
-      setPlayers(next);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not remove the player."); }
-  };
   return <section className="property-section slide-content-properties"><h3>PLAYERS - {session.team}</h3>
     <p className="property-help">{manageOnly ? "Manage the players in this team." : "Select a player to add them to the exercise."}</p>
     {error && <p role="alert">{error}</p>}
-    {roster.length ? roster.map((p) => <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 6, margin: "6px 0" }}><button type="button" className="report-add-property" style={{ flex: 1 }} onClick={() => { if (!manageOnly) addPlayer(p); }} disabled={manageOnly}>{p.name}{p.number ? ` - ${p.number}` : ""}{p.position ? ` - ${p.position}` : ""}</button><button type="button" onClick={() => { setEditing(p.id); setForm({ name: p.name, number: p.number || "", position: p.position || "", photo: p.photo || "" }); }}>Edit</button>{manageOnly && <button type="button" onClick={() => void archive(p)}>Remove</button>}</div>) : <p className="property-help">No players registered for this team.</p>}
+    {roster.length ? roster.map((p) => <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 6, margin: "6px 0" }}><button type="button" className="report-add-property" style={{ flex: 1 }} onClick={() => { if (!manageOnly) addPlayer(p); }} disabled={manageOnly}>{p.name}{p.number ? ` - ${p.number}` : ""}{p.position ? ` - ${p.position}` : ""}</button><button type="button" onClick={() => { setEditing(p.id); setForm({ name: p.name, number: p.number || "", position: p.position || "", photo: p.photo || "" }); }}>Edit</button>{manageOnly && <button type="button" onClick={() => setDeleting(p)}>Remove</button>}</div>) : <p className="property-help">No players registered for this team.</p>}
     <details open={!!editing || undefined}><summary>{editing ? "Edit player" : "+ Register a new player"}</summary>
       <label className="slide-prop-field vertical"><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
       <label className="slide-prop-field vertical"><span>Number</span><input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
@@ -89,5 +78,6 @@ export function TrainingRosterPanel({ session, onSessionChange, onAddPlayer, man
       <button type="button" className="report-add-property" disabled={saving || !form.name.trim()} onClick={() => void save()}>{editing ? "Update player" : "Register player"}</button>
       {editing && <button type="button" onClick={() => { setEditing(null); setForm(blank); }}>Cancel</button>}
     </details>
+    {deleting && <TrainingCatalogDeleteDialog kind="player" id={deleting.id} label={deleting.name} onCancel={() => setDeleting(null)} onDeleted={() => { setPlayers((current) => current.filter((p) => p.id !== deleting.id)); setDeleting(null); }} />}
   </section>;
 }

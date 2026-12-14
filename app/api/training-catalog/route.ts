@@ -20,7 +20,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   try {
     const { user, workspace } = await requireWorkspace();
-    const body = await readJson<{ seasons?: unknown; teams?: unknown; favorites?: unknown; players?: unknown; catalogVersion?: number | null }>(request);
+    const body = await readJson<{ seasons?: unknown; teams?: unknown; favorites?: unknown; players?: unknown; catalogVersion?: number | null; restoreSeasons?: unknown; restoreTeams?: unknown }>(request);
     const parse = (value: unknown) => {
       if (!Array.isArray(value) || value.length > 200 || value.some((entry) => typeof entry !== "string" || !entry.trim() || entry.length > 100)) throw new Error("Invalid training catalogue.");
       return [...new Set(value.map((entry: string) => entry.trim()))];
@@ -41,8 +41,14 @@ export async function PUT(request: Request) {
     const where = { workspaceId: workspace.id, createdById: user.id, name: nameFor(user.id), productVariant: "training-exercises" };
     const current = await prisma.project.findFirst({ where, select: { id: true, data: true, version: true } });
     if (body.players !== undefined && body.catalogVersion !== (current?.version ?? null)) return Response.json({ error: "The player catalogue changed. Reload and retry." }, { status: 409 });
-    const previous = current?.data as { seasons?: unknown; teams?: unknown; favorites?: unknown; players?: unknown } | undefined;
-    const data = { ...(previous ?? {}), seasons: parse([...(Array.isArray(previous?.seasons) ? previous.seasons : []), ...parse(body.seasons)]), teams: parse([...(Array.isArray(previous?.teams) ? previous.teams : []), ...parse(body.teams)]), favorites: Array.isArray(body.favorites) ? body.favorites.slice(0, 40) : (Array.isArray(previous?.favorites) ? previous.favorites : []), players: Array.isArray(body.players) ? body.players.slice(0, 500) : (Array.isArray(previous?.players) ? previous.players : []) } as Prisma.InputJsonValue;
+    const previous = current?.data as { seasons?: unknown; teams?: unknown; favorites?: unknown; players?: unknown; archivedSeasons?: string[]; archivedTeams?: string[]; seasonAliases?: Record<string, string> } | undefined;
+    const restoreSeasons = body.restoreSeasons === undefined ? [] : parse(body.restoreSeasons);
+    const restoreTeams = body.restoreTeams === undefined ? [] : parse(body.restoreTeams);
+    if (restoreSeasons.some((name) => !parse(body.seasons).includes(name)) || restoreTeams.some((name) => !parse(body.teams).includes(name))) throw new Error("Invalid restoration request.");
+    const archivedSeasons = (previous?.archivedSeasons ?? []).filter((name) => !restoreSeasons.includes(name));
+    const archivedTeams = (previous?.archivedTeams ?? []).filter((name) => !restoreTeams.includes(name));
+    const isArchivedSeason = (name: string) => { let currentName = name; const visited = new Set<string>(); while (previous?.seasonAliases?.[currentName] && !visited.has(currentName)) { visited.add(currentName); currentName = previous.seasonAliases[currentName]; } return archivedSeasons.includes(currentName); };
+    const data = { ...(previous ?? {}), archivedSeasons, archivedTeams, seasons: parse([...(Array.isArray(previous?.seasons) ? previous.seasons : []), ...parse(body.seasons)]).filter((name) => !isArchivedSeason(name)), teams: parse([...(Array.isArray(previous?.teams) ? previous.teams : []), ...parse(body.teams)]).filter((name) => !archivedTeams.includes(name)), favorites: Array.isArray(body.favorites) ? body.favorites.slice(0, 40) : (Array.isArray(previous?.favorites) ? previous.favorites : []), players: Array.isArray(body.players) ? body.players.slice(0, 500) : (Array.isArray(previous?.players) ? previous.players : []) } as Prisma.InputJsonValue;
     if (current) {
       const updated = await prisma.project.updateMany({ where: { id: current.id, version: current.version }, data: { data, version: { increment: 1 } } });
       if (!updated.count) return Response.json({ error: "The catalogue changed. Reload and retry." }, { status: 409 });
