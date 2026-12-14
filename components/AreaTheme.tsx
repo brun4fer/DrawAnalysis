@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import type { ProductVariant } from "@/lib/product";
+import { productForArea } from "@/lib/area-product";
 
 export function AreaTheme({ variant }: { variant: ProductVariant }) {
   useEffect(() => {
@@ -16,6 +17,7 @@ export function AreaTheme({ variant }: { variant: ProductVariant }) {
       const saved = valid ? area : sessionStorage.getItem("ecosystem-area");
       document.documentElement.dataset.area = saved === "collective-tactics" || (variant === "tactidraw" && saved === "individual-technique") ? saved : "opponent-teams";
     } catch { document.documentElement.dataset.area = valid ? area : "opponent-teams"; }
+    if (variant === "gameplan") document.title = `${productForArea(document.documentElement.dataset.area).name} — Football Video Analysis`;
   }, [variant]);
   return null;
 }

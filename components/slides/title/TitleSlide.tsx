@@ -1,5 +1,5 @@
 import type { TitleSlideContent } from "@/types/slide";
-import { APP_PRODUCT } from "@/lib/product";
+import { useAreaProduct } from "@/hooks/useAreaProduct";
 import { SlideMediaBackground } from "../shared/SlideMediaBackground";
 import { titleBackgroundMedia } from "@/utils/slideMedia";
 
@@ -10,6 +10,7 @@ interface Props {
 }
 
 export function TitleSlide({ content, playbackTime, playing }: Props) {
+  const product = useAreaProduct();
   const media = titleBackgroundMedia(content);
   const hasMedia = Boolean(media.url);
   const backgroundOpacity = content.backgroundOpacity ?? (hasMedia ? .38 : 1);
@@ -34,7 +35,7 @@ export function TitleSlide({ content, playbackTime, playing }: Props) {
           <img src={content.crestImage} alt="Emblema do adversário" />
         </div>
       )}
-      <div className="slide-corner-mark">{APP_PRODUCT.brandLead.toUpperCase()}<span>{APP_PRODUCT.brandStrong.toUpperCase()}</span></div>
+      <div className="slide-corner-mark">{product.brandLead.toUpperCase()}<span>{product.brandStrong.toUpperCase()}</span></div>
     </div>
   );
 }

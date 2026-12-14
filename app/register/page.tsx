@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { APP_PRODUCT } from "@/lib/product";
+import { useAreaProduct } from "@/hooks/useAreaProduct";
 
 export default function RegisterPage() {
+  const product = useAreaProduct();
   const router = useRouter();
   const [form, setForm] = useState({ name: "", username: "", workspaceName: "", password: "", confirmation: "" });
   const [error, setError] = useState("");
@@ -32,7 +33,7 @@ export default function RegisterPage() {
   return (
     <main className="auth-shell">
       <form className="auth-card auth-card-wide" onSubmit={submit}>
-        <div className="auth-brand"><span className="brand-mark">{APP_PRODUCT.mark}</span><span>{APP_PRODUCT.brandLead}<strong>{APP_PRODUCT.brandStrong}</strong></span></div>
+        <div className="auth-brand"><span className="brand-mark">{product.mark}</span><span>{product.brandLead}<strong>{product.brandStrong}</strong></span></div>
         <div><span className="auth-kicker">NOVO WORKSPACE</span><h1>Criar conta</h1><p>Os dados e ligações cloud ficam separados por workspace.</p></div>
         <div className="auth-grid">
           <label>Nome<input autoFocus autoComplete="name" {...field("name")} required /></label>

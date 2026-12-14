@@ -4,6 +4,7 @@ import { AlignLeft, ClipboardList, ClipboardType, Dumbbell, Film, ImageIcon, Lan
 import type { LucideIcon } from "lucide-react";
 import type { SlideType } from "@/types/slide";
 import { APP_PRODUCT, isTrainingExercisesProduct, isWrittenReportProduct, supportsPlayerProfile } from "@/lib/product";
+import { slidePickerOrder } from "@/lib/slide-picker-order";
 
 interface Props { onSelect: (type: SlideType) => void; onClose: () => void }
 
@@ -28,10 +29,7 @@ export function SlideTypePicker({ onSelect, onClose }: Props) {
   const isWrittenReport = isWrittenReportProduct(APP_PRODUCT.variant);
   const variant = APP_PRODUCT.variant;
   const playerReport = variant === "individual-written-report" || variant === "our-player-performance-report";
-  const playerVideo = variant === "opponent-player-video-analysis" || variant === "our-player-video-analysis";
-  const teamOrder: SlideType[] = ["kickoff", "team-overview", "lineup", "title", "written-report", "tactical-board", "video", "image", "text"];
-  const playerOrder: SlideType[] = ["player-profile", "title", "written-report", "tactical-board", "video", "image", "text"];
-  const order = playerReport || playerVideo ? playerOrder : variant === "tactidraw" || isWrittenReport ? teamOrder : null;
+  const order = slidePickerOrder(variant);
   const visibleChoices = (isTrainingExercisesProduct(APP_PRODUCT.variant) ? trainingChoices : (supportsPlayerProfile(APP_PRODUCT.variant)
     ? choices
     : choices.filter((choice) => choice.type !== "player-profile")))

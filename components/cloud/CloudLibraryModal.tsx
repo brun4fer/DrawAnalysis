@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Cloud, Film, RefreshCw, Upload, X } from "lucide-react";
-import { APP_PRODUCT } from "@/lib/product";
+import { useAreaProduct } from "@/hooks/useAreaProduct";
 import { type CloudUploadStatus, type CloudVideoAsset, uploadCloudVideo } from "@/utils/cloudVideoUpload";
 import { formatCloudDiagnostics, loadCloudDiagnostics } from "@/utils/cloudDiagnostics";
 import { resolveCloudPlayback } from "@/utils/cloudPlayback";
@@ -28,6 +28,7 @@ const formatSize = (raw: string | number) => {
 };
 
 export function CloudLibraryModal({ onClose, onSelect, localFile, backgroundUpload }: Props) {
+  const product = useAreaProduct();
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadControllerRef = useRef<AbortController | null>(null);
   const [assets, setAssets] = useState<CloudVideoAsset[]>([]);
@@ -106,7 +107,7 @@ export function CloudLibraryModal({ onClose, onSelect, localFile, backgroundUplo
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Biblioteca cloud">
       <section className="cloud-modal">
         <header>
-          <div><span>BIBLIOTECA DESTE SOFTWARE</span><h2><Cloud size={19} /> Vídeos de {APP_PRODUCT.name}</h2><p>Esta biblioteca mostra apenas os vídeos enviados neste software, para esta conta.</p></div>
+          <div><span>BIBLIOTECA DESTE SOFTWARE</span><h2><Cloud size={19} /> Vídeos de {product.name}</h2><p>Esta biblioteca mostra apenas os vídeos enviados neste software, para esta conta.</p></div>
           <button onClick={onClose} title={uploading ? "Cancele o envio antes de fechar" : "Fechar"} disabled={uploading}><X size={19} /></button>
         </header>
         <input ref={inputRef} className="sr-only" type="file" accept="video/*" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} />

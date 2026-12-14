@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { APP_PRODUCT } from "@/lib/product";
+import { useAreaProduct } from "@/hooks/useAreaProduct";
 
 function LoginForm() {
+  const product = useAreaProduct();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [username, setUsername] = useState("");
@@ -33,7 +34,7 @@ function LoginForm() {
 
   return (
     <form className="auth-card" onSubmit={submit}>
-      <div className="auth-brand"><span className="brand-mark">{APP_PRODUCT.mark}</span><span>{APP_PRODUCT.brandLead}<strong>{APP_PRODUCT.brandStrong}</strong></span></div>
+      <div className="auth-brand"><span className="brand-mark">{product.mark}</span><span>{product.brandLead}<strong>{product.brandStrong}</strong></span></div>
       <div><span className="auth-kicker">ÁREA PRIVADA</span><h1>Iniciar sessão</h1><p>Entre no seu workspace de análise.</p></div>
       {searchParams.get("sso") === "link_requires_local_login" && <div className="auth-error">Para associar a conta existente em seguranca, inicia sessao nesta aplicacao uma vez. Depois a ligacao ao All-in-One continua automaticamente.</div>}
       <label>Utilizador<input autoFocus autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>

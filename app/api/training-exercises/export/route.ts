@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SETTINGS_PROJECT_PREFIX } from "@/lib/settings";
 import { planTrainingDeletion, type TrainingDeleteRequest } from "@/lib/training-catalog-delete";
+import { reconcileTrainingSeasons } from "@/lib/training-season-sync";
 import { renameTrainingProjectSeason } from "@/lib/training-season-rename";
 import { trainingExerciseToSvg } from "@/lib/training-exercise-svg";
 import type { AnalysisSlide, TrainingExerciseSlideContent, TrainingSessionDetails, TrainingRosterPlayer } from "@/types/slide";
@@ -13,6 +14,7 @@ type TrainingPlanRequest = {
   action?: "list" | "project" | "update-players" | "catalog" | "delete-catalog";
   deletion?: TrainingDeleteRequest;
   seasons?: string[];
+  restoreSeasons?: string[];
   seasonRenames?: Array<{ from: string; to: string }>;
   additions?: TrainingRosterPlayer[];
   updates?: Array<{ id: string; expected: { name: string; number: string; position: string; photo: string; active?: boolean }; value: { name: string; number: string; position: string; photo: string; active?: boolean } }>;
@@ -109,7 +111,7 @@ export async function POST(request: Request) {
   }
   if (body.action === "catalog") {
     if (!body.ssoSubject) return Response.json({ error: "A linked All-in-One account is required." }, { status: 403 });
-    return Response.json({ players: roster, seasons: Array.isArray(catalog?.seasons) ? catalog.seasons : [], teams: Array.isArray((catalog as { teams?: unknown })?.teams) ? (catalog as { teams: string[] }).teams : [] });
+    return Response.json({ players: roster, seasons: Array.isArray(catalog?.seasons) ? catalog.seasons : [], archivedSeasons: Array.isArray(catalog?.archivedSeasons) ? catalog.archivedSeasons : [], seasonAliases: catalog?.seasonAliases ?? {}, teams: Array.isArray((catalog as { teams?: unknown })?.teams) ? (catalog as { teams: string[] }).teams : [] });
   }
   if (body.action === "update-players") {
     if (!body.ssoSubject || !catalogProject || !Array.isArray(body.updates) || body.updates.length > 500) return Response.json({ error: "A linked All-in-One account is required." }, { status: 403 });
@@ -139,17 +141,16 @@ export async function POST(request: Request) {
     }
     const requestedSeasons = body.seasons ?? [];
     if (!Array.isArray(requestedSeasons) || requestedSeasons.length > 200 || requestedSeasons.some((season) => typeof season !== "string" || !season.trim() || season.length > 100)) return Response.json({ error: "Invalid seasons." }, { status: 400 });
+    const restoreSeasons = body.restoreSeasons ?? [];
+    if (!Array.isArray(restoreSeasons)) return Response.json({ error: "Invalid season restoration request." }, { status: 400 });
     const renames = body.seasonRenames ?? [];
     if (!Array.isArray(renames) || renames.length > 200 || renames.some((r) => !r || typeof r.from !== "string" || typeof r.to !== "string" || !r.from.trim() || !r.to.trim() || r.from.length > 100 || r.to.length > 100) || new Set(renames.map((r) => r.from)).size !== renames.length || new Set(renames.map((r) => r.to)).size !== renames.length) return Response.json({ error: "Invalid season changes." }, { status: 400 });
     const oldSeasons = Array.isArray(catalog?.seasons) ? catalog.seasons : [];
-    if (renames.some((r) => !oldSeasons.includes(r.from) || (r.from !== r.to && oldSeasons.includes(r.to)))) return Response.json({ error: "The seasons changed or already exist; reload and retry." }, { status: 409 });
-    const renameMap = new Map(renames.map((r) => [r.from, r.to]));
-    const isArchivedSeason = (name: string) => { let currentName = name; const visited = new Set<string>(); while (catalog?.seasonAliases?.[currentName] && !visited.has(currentName)) { visited.add(currentName); currentName = catalog.seasonAliases[currentName]; } return (catalog?.archivedSeasons ?? []).includes(currentName); };
-    const seasons = [...new Set([...oldSeasons.map((name) => renameMap.get(name) ?? name), ...requestedSeasons.map((season) => renameMap.get(season.trim()) ?? season.trim())])].filter((name) => !isArchivedSeason(name));
-    const aliases: Record<string, string> = { ...(catalog?.seasonAliases ?? {}) };
-    for (const [oldName, target] of Object.entries(aliases)) aliases[oldName] = renameMap.get(target) ?? target;
-    for (const rename of renames) if (rename.from !== rename.to) aliases[rename.from] = rename.to;
-    const data = { ...(catalogProject.data as Record<string, unknown>), players: next, seasons, seasonAliases: aliases } as unknown as Prisma.InputJsonValue;
+    let reconciled: ReturnType<typeof reconcileTrainingSeasons>;
+    try { reconciled = reconcileTrainingSeasons({ current: oldSeasons, requested: requestedSeasons, archived: catalog?.archivedSeasons ?? [], aliases: catalog?.seasonAliases ?? {}, renames, restore: restoreSeasons }); }
+    catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Could not reconcile seasons." }, { status: 409 }); }
+    const { seasons, archivedSeasons, aliases, renameMap } = reconciled;
+    const data = { ...(catalogProject.data as Record<string, unknown>), players: next, seasons, archivedSeasons, seasonAliases: aliases } as unknown as Prisma.InputJsonValue;
     try {
       await prisma.$transaction(async (tx) => {
         const result = await tx.project.updateMany({ where: { id: catalogProject.id, updatedAt: catalogProject.updatedAt }, data: { data, version: { increment: 1 } } });
@@ -163,7 +164,7 @@ export async function POST(request: Request) {
         }
       }, { timeout: 20000 });
     } catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Could not update the catalogue." }, { status: 409 }); }
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, seasons });
   }
   if (body.action === "list") {
     const plans = projects

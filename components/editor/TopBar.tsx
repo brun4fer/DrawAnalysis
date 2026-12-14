@@ -3,7 +3,7 @@
 import { ArrowLeft, Camera, Cloud, Download, Eye, FileText, FolderOpen, LogOut, Redo2, RotateCcw, Save, Undo2 } from "lucide-react";
 import { useEditorStore } from "@/store/useEditorStore";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
-import { APP_PRODUCT } from "@/lib/product";
+import { useAreaProduct } from "@/hooks/useAreaProduct";
 
 const PORTAL_URL = "https://ap-football-portal.vercel.app";
 
@@ -28,9 +28,10 @@ interface Props {
 
 export function TopBar({ filename, isVideoSlide, onOpen, onPreview, onCapture, onCloud, onProjects, onSave, onExportVideo, onExportPdf, onNewTraining, onTeam, onLogout, projectName, saveState, account }: Props) {
   const { undo, redo, reset, history, future, slides } = useEditorStore();
+  const product = useAreaProduct();
   return (
     <header className="topbar">
-      <div className="brand"><span className="brand-mark">{APP_PRODUCT.mark}</span><span>{APP_PRODUCT.brandLead}<strong>{APP_PRODUCT.brandStrong}</strong></span></div>
+      <div className="brand"><span className="brand-mark">{product.mark}</span><span>{product.brandLead}<strong>{product.brandStrong}</strong></span></div>
       <a className="topbar-text-action" href={PORTAL_URL} target="_blank" rel="noreferrer" title="Abrir o All-in-One Football Ecosystem fora desta aplicação"><ArrowLeft size={15} /> All-in-One</a>
       <button className="project-chip" onClick={onProjects} title="Abrir projetos"><span className="status-dot ready" />{projectName} · {slides.length} slides</button>
       <div className="topbar-spacer" />
